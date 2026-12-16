@@ -1,32 +1,47 @@
 <?php
 
+declare(strict_types=1);
+
+use Encore\Admin\Admin;
+use Encore\Admin\AdminServiceProvider;
+use Encore\Admin\Facades\Admin as AdminFacade;
 use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Foundation\AliasLoader;
+use Illuminate\Foundation\Application;
+use Illuminate\Routing\Controller;
 use Laravel\BrowserKitTesting\TestCase as BaseTestCase;
+use Orchestra\Testbench\Foundation\Application as Testbench;
 
-class TestCase extends BaseTestCase
+abstract class TestCase extends BaseTestCase
 {
-    protected $baseUrl = 'http://localhost:8000';
+    protected $baseUrl = 'http://localhost';
 
-    /**
-     * Boots the application.
-     *
-     * @return \Illuminate\Foundation\Application
-     */
-    public function createApplication()
+    public function createApplication(): Application
     {
-        $app = require __DIR__.'/../vendor/laravel/laravel/bootstrap/app.php';
+        $base = sys_get_temp_dir().'/laravel-admin-'.bin2hex(random_bytes(8));
+        $files = new Filesystem();
+        foreach (['bootstrap/cache', 'lang', 'storage/framework/views'] as $directory) {
+            $files->ensureDirectoryExists($base.'/'.$directory, 0700);
+        }
+        // The dashboard lists dependencies from the application's Composer file.
+        $files->copy(__DIR__.'/../composer.json', $base.'/composer.json');
 
-        $app->booting(function () {
-            $loader = \Illuminate\Foundation\AliasLoader::getInstance();
-            $loader->alias('Admin', \Encore\Admin\Facades\Admin::class);
-        });
+        $app = Testbench::create($base, options: ['extra' => ['dont-discover' => ['*']]]);
+        $this->beforeApplicationDestroyed(fn () => $files->deleteDirectory($base));
 
-        $app->make('Illuminate\Contracts\Console\Kernel')->bootstrap();
+        config([
+            'app.key' => str_repeat('a', 32),
+            'app.url' => $this->baseUrl,
+            'database.default' => 'sqlite',
+            'database.connections.sqlite' => ['driver' => 'sqlite', 'database' => ':memory:'],
+            'hashing.bcrypt.rounds' => 4,
+            'session.driver' => 'array',
+            'cache.default' => 'array',
+        ]);
 
-        $app->register('Encore\Admin\AdminServiceProvider');
+        AliasLoader::getInstance()->alias('Admin', AdminFacade::class);
+        AliasLoader::getInstance()->alias('App\Http\Controllers\Controller', Controller::class);
+        $app->register(AdminServiceProvider::class);
 
         return $app;
     }
@@ -35,64 +50,26 @@ class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        $adminConfig = require __DIR__.'/config/admin.php';
+        $this->artisan('vendor:publish', ['--tag' => 'laravel-admin-lang']);
+        $this->app['migrator']->path(__DIR__.'/../database/migrations');
+        $this->app['migrator']->path(__DIR__.'/migrations');
+        $this->assertSame(0, $this->artisan('admin:install'));
 
-        $this->app['config']->set('database.default', env('DB_CONNECTION', 'mysql'));
-        $this->app['config']->set('database.connections.mysql.host', env('MYSQL_HOST', 'localhost'));
-        $this->app['config']->set('database.connections.mysql.database', env('MYSQL_DATABASE', 'laravel_admin_test'));
-        $this->app['config']->set('database.connections.mysql.username', env('MYSQL_USER', 'root'));
-        $this->app['config']->set('database.connections.mysql.password', env('MYSQL_PASSWORD', ''));
-        $this->app['config']->set('app.key', 'AckfSECXIvnK5r28GVIWUAxmbBSjTsmF');
-        $this->app['config']->set('filesystems', require __DIR__.'/config/filesystems.php');
-        $this->app['config']->set('admin', $adminConfig);
-
-        foreach (Arr::dot(Arr::get($adminConfig, 'auth'), 'auth.') as $key => $value) {
-            $this->app['config']->set($key, $value);
+        // The generated controllers share their class names across test applications.
+        foreach (['AuthController', 'HomeController'] as $controller) {
+            if (!class_exists(config('admin.route.namespace').'\\'.$controller)) {
+                require admin_path("Controllers/{$controller}.php");
+            }
         }
 
-        $this->artisan('vendor:publish', ['--provider' => 'Encore\Admin\AdminServiceProvider']);
-
-        Schema::defaultStringLength(191);
-
-        $this->artisan('admin:install');
-
-        $this->migrateTestTables();
-
-        if (file_exists($routes = admin_path('routes.php'))) {
-            require $routes;
-        }
-
+        require admin_path('routes.php');
         require __DIR__.'/routes.php';
-
-        require __DIR__.'/seeds/factory.php';
-
-//        \Encore\Admin\Admin::$css = [];
-//        \Encore\Admin\Admin::$js = [];
-//        \Encore\Admin\Admin::$script = [];
     }
 
     protected function tearDown(): void
     {
-        (new CreateAdminTables())->down();
-
-        (new CreateTestTables())->down();
-
-        DB::select("delete from `migrations` where `migration` = '2016_01_04_173148_create_admin_tables'");
-
+        Admin::$css = Admin::$js = Admin::$script = Admin::$html = [];
+        Admin::$style = Admin::$deferredScript = Admin::$headerJs = [];
         parent::tearDown();
-    }
-
-    /**
-     * run package database migrations.
-     *
-     * @return void
-     */
-    public function migrateTestTables()
-    {
-        $fileSystem = new Filesystem();
-
-        $fileSystem->requireOnce(__DIR__.'/migrations/2016_11_22_093148_create_test_tables.php');
-
-        (new CreateTestTables())->up();
     }
 }

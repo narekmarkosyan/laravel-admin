@@ -1,7 +1,6 @@
 <?php
 
 use Encore\Admin\Auth\Database\Administrator;
-use Illuminate\Support\Facades\File;
 use Tests\Models\File as FileModel;
 
 class FileUploadTest extends TestCase
@@ -35,7 +34,7 @@ class FileUploadTest extends TestCase
             ->attach(__DIR__.'/AuthTest.php', 'file1')
             ->attach(__DIR__.'/InstallTest.php', 'file2')
             ->attach(__DIR__.'/IndexTest.php', 'file3')
-            ->attach(__DIR__.'/LaravelTest.php', 'file4')
+            ->attach(__DIR__.'/../README.md', 'file4')
             ->attach(__DIR__.'/routes.php', 'file5')
             ->attach(__DIR__.'/migrations/2016_11_22_093148_create_test_tables.php', 'file6')
             ->press('Submit');
@@ -43,8 +42,6 @@ class FileUploadTest extends TestCase
 
     public function testUploadFile()
     {
-        File::cleanDirectory(public_path('uploads/files'));
-
         $this->uploadFiles()
             ->seePageIs('admin/files');
 
@@ -54,7 +51,7 @@ class FileUploadTest extends TestCase
             'file1' => 'files/AuthTest.php',
             'file2' => 'files/InstallTest.php',
             'file3' => 'files/IndexTest.php',
-            'file4' => 'files/LaravelTest.php',
+            'file4' => 'files/README.md',
             'file5' => 'files/routes.php',
             'file6' => 'files/2016_11_22_093148_create_test_tables.php',
         ];
@@ -66,14 +63,10 @@ class FileUploadTest extends TestCase
         foreach (range(1, 6) as $index) {
             $this->assertFileExists(public_path('uploads/'.$files['file'.$index]));
         }
-
-        File::cleanDirectory(public_path('uploads/files'));
     }
 
     public function testUpdateFile()
     {
-        File::cleanDirectory(public_path('uploads/files'));
-
         $this->uploadFiles();
 
         $old = FileModel::first();
@@ -107,14 +100,10 @@ class FileUploadTest extends TestCase
         $this->assertNotEquals($old->file3, $new->file3);
         $this->assertNotEquals($old->file4, $new->file4);
         $this->assertNotEquals($old->file5, $new->file5);
-
-        File::cleanDirectory(public_path('uploads/files'));
     }
 
     public function testDeleteFiles()
     {
-        File::cleanDirectory(public_path('uploads/files'));
-
         $this->uploadFiles();
 
         $this->visit('admin/files')
@@ -135,8 +124,6 @@ class FileUploadTest extends TestCase
 
     public function testBatchDelete()
     {
-        File::cleanDirectory(public_path('uploads/files'));
-
         $this->uploadFiles();
         $this->uploadFiles();
         $this->uploadFiles();

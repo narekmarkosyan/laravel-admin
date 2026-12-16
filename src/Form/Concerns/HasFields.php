@@ -16,6 +16,7 @@ use Illuminate\Support\Arr;
  * @method Field\Select         select($column, $label = '')
  * @method Field\MultipleSelect multipleSelect($column, $label = '')
  * @method Field\Textarea       textarea($column, $label = '')
+ * @method Field\Editor         editor($column, $label = '')
  * @method Field\Hidden         hidden($column, $label = '')
  * @method Field\Id             id($column, $label = '')
  * @method Field\Ip             ip($column, $label = '')
@@ -83,6 +84,7 @@ trait HasFields
         'decimal'           => Field\Decimal::class,
         'display'           => Field\Display::class,
         'divider'           => Field\Divider::class,
+        'editor'            => Field\Editor::class,
         'embeds'            => Field\Embeds::class,
         'email'             => Field\Email::class,
         'file'              => Field\File::class,

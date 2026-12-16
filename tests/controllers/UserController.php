@@ -2,6 +2,7 @@
 
 namespace Tests\Controllers;
 
+use Encore\Admin\Actions\RowAction;
 use Encore\Admin\Controllers\AdminController;
 use Encore\Admin\Form;
 use Encore\Admin\Grid;
@@ -67,7 +68,14 @@ class UserController extends AdminController
 
         $grid->actions(function ($actions) {
             if ($actions->getKey() % 2 == 0) {
-                $actions->append('<a href="/" class="btn btn-xs btn-danger">detail</a>');
+                $actions->add(new class extends RowAction {
+                    public $name = 'detail';
+
+                    public function href(): string
+                    {
+                        return '/';
+                    }
+                });
             }
         });
 

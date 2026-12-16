@@ -4,6 +4,13 @@
          bootstrap="vendor/autoload.php"
          colors="true"
 >
+    <php>
+        <server name="APP_ENV" value="testing"/>
+        <server name="APP_URL" value="http://localhost"/>
+        <server name="APP_LOCALE" value="en"/>
+        <server name="ADMIN_ROUTE_PREFIX" value="admin"/>
+        <server name="ADMIN_HTTPS" value="false"/>
+    </php>
     <testsuites>
         <testsuite name="all">
             <directory>tests/</directory>

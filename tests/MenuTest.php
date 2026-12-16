@@ -15,13 +15,13 @@ class MenuTest extends TestCase
     public function testMenuIndex()
     {
         $this->visit('admin/auth/menu')
-            ->see('Menu')
-            ->see('Index')
-            ->see('Auth')
-            ->see('Users')
-            ->see('Roles')
-            ->see('Permission')
-            ->see('Menu');
+            ->see('<strong>Dashboard</strong>')
+            ->see('<strong>Admin</strong>')
+            ->see('<strong>Users</strong>')
+            ->see('<strong>Roles</strong>')
+            ->see('<strong>Permission</strong>')
+            ->see('<strong>Menu</strong>')
+            ->see('<strong>Operation log</strong>');
     }
 
     public function testAddMenu()
@@ -33,20 +33,18 @@ class MenuTest extends TestCase
             ->see('Menu')
             ->submitForm('Submit', $item)
             ->seePageIs('admin/auth/menu')
+            ->see('<strong>Test</strong>')
             ->seeInDatabase(config('admin.database.menu_table'), $item)
             ->assertEquals(8, Menu::count());
-
-//        $this->expectException(\Laravel\BrowserKitTesting\HttpException::class);
-//
-//        $this->visit('admin')
-//            ->see('Test')
-//            ->click('Test');
     }
 
     public function testDeleteMenu()
     {
-        $this->delete('admin/auth/menu/8')
-            ->assertEquals(7, Menu::count());
+        $menu = Menu::where('title', 'Operation log')->firstOrFail();
+
+        $this->delete('admin/auth/menu/'.$menu->id)
+            ->missingFromDatabase(config('admin.database.menu_table'), ['id' => $menu->id])
+            ->assertEquals(6, Menu::count());
     }
 
     public function testEditMenu()
@@ -61,7 +59,7 @@ class MenuTest extends TestCase
 
     public function testShowPage()
     {
-        $this->visit('admin/auth/menu/1/edit')
+        $this->visit('admin/auth/menu/1')
             ->seePageIs('admin/auth/menu/1/edit');
     }
 

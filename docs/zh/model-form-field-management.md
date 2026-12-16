@@ -2,7 +2,7 @@
 
 ## 移除已有组件
 
-form表单内置的`map`组件通过cdn的方式引用了前端文件，`editor`组件的CKEditor资源随laravel-admin一起发布。如果有不需要使用的组件，可以通过下面的方式将它们移除
+form表单内置的`map`组件通过cdn的方式引用了前端文件，`editor`组件的Jodit资源随laravel-admin一起发布。如果有不需要使用的组件，可以通过下面的方式将它们移除
 
 找到文件`app/Admin/bootstrap.php`,如果文件不存在，请更新`laravel-admin`，然后新建该文件
 
@@ -29,7 +29,7 @@ Form::forget(['map', 'editor']);
 
 ### 集成富文本编辑器wangEditor
 
-[wangEditor](http://www.wangeditor.com/)是一个优秀的国产的轻量级富文本编辑器，如果`laravel-admin`自带的基于`ckeditor`的编辑器组件使用上有问题，可以通过下面的步骤可以集成它，并覆盖掉`ckeditor`：
+[wangEditor](http://www.wangeditor.com/)是一个优秀的国产的轻量级富文本编辑器，如果`laravel-admin`自带的基于`Jodit`的编辑器组件使用上有问题，可以通过下面的步骤可以集成它，并覆盖掉`Jodit`：
 
 先下载前端库文件[wangEditor](https://github.com/wangfupeng1988/wangEditor/releases)，解压到目录`public/vendor/wangEditor-3.0.9`。
 
@@ -118,67 +118,9 @@ $form->editor('body');
 
 ```
 
-### 集成富文本编辑器ckeditor
+### Jodit
 
-先下载[ckeditor](http://ckeditor.com/download) 并解压到/public目录，比如放在`/public/packages/`目录下。
-
-然后新建扩展文件`app/Admin/Extensions/Form/CKEditor.php`:
-```php
-<?php
-
-namespace App\Admin\Extensions\Form;
-
-use Encore\Admin\Form\Field;
-
-class CKEditor extends Field
-{
-    public static $js = [
-        '/packages/ckeditor/ckeditor.js',
-        '/packages/ckeditor/adapters/jquery.js',
-    ];
-
-    protected $view = 'admin.ckeditor';
-
-    public function render()
-    {
-        $this->script = "$('textarea.{$this->getElementClass()}').ckeditor();";
-
-        return parent::render();
-    }
-}
-```
-
-新建view `resources/views/admin/ckeditor.blade.php`:
-```php
-<div class="form-group {!! !$errors->has($errorKey) ?: 'has-error' !!}">
-
-    <label for="{{$id}}" class="col-sm-2 control-label">{{$label}}</label>
-
-    <div class="col-sm-6">
-
-        @include('admin::form.error')
-
-        <textarea class="form-control {{ $class }}" name="{{$name}}" placeholder="{{ $placeholder }}" {!! $attributes !!} >{{ old($column, $value) }}</textarea>
-
-        @include('admin::form.help-block')
-
-    </div>
-</div>
-
-```
-
-然后在`app/Admin/bootstrap.php`中引入扩展：
-```php
-use App\Admin\Extensions\Form\CKEditor;
-use Encore\Admin\Form;
-
-Form::extend('ckeditor', CKEditor::class);
-```
-
-然后就能在form中使用了:
-```php
-$form->ckeditor('content');
-```
+[Upgrade the editor](/en/model-form-field-management.md#upgrade-the-editor) · [CSS and file uploads](/en/model-form-fields.md#rich-text-editor)
 
 ### 集成PHP editor
 

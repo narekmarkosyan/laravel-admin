@@ -3,7 +3,7 @@
 
 ## Remove field
 
-The built-in `map` field requires front-end files via CDN, while the `editor` field ships its CKEditor assets with laravel-admin. If there are fields you do not need, they can be removed in the following ways.
+The built-in `map` field loads files from a CDN. The [editor field](/en/model-form-fields.md#rich-text-editor) loads the bundled Jodit files only when a form contains an editor. You can remove fields you do not need.
 
 Locate the file `app/Admin/bootstrap.php`. If the file does not exist, update `laravel-admin` and create this file.
 
@@ -124,65 +124,11 @@ $form->php('code');
 
 In this way, you can add any form fields you want to add.
 
-## Integrate CKEditor
+## Upgrade the editor
 
-Here is another example to show you how to integrate ckeditor.
+The built-in `editor` field now uses Jodit. Existing `$form->editor(...)` calls can stay in place.
 
-At first download [CKEditor](http://ckeditor.com/download), unzip to public directory, for example `public/packages/ckeditor/`.
-
-Then Write Extension class `app/Admin/Extensions/Form/CKEditor.php`:
-```php
-<?php
-
-namespace App\Admin\Extensions\Form;
-
-use Encore\Admin\Form\Field;
-
-class CKEditor extends Field
-{
-    public static $js = [
-        '/packages/ckeditor/ckeditor.js',
-        '/packages/ckeditor/adapters/jquery.js',
-    ];
-
-    protected $view = 'admin.ckeditor';
-
-    public function render()
-    {
-        $this->script = "$('textarea.{$this->getElementClass()}').ckeditor();";
-
-        return parent::render();
-    }
-}
-```
-Add blade file `resources/views/admin/ckeditor.blade.php` for view `admin.ckeditor` : 
-```php
-<div class="form-group {!! !$errors->has($errorKey) ?: 'has-error' !!}">
-
-    <label for="{{$id}}" class="col-sm-2 control-label">{{$label}}</label>
-
-    <div class="col-sm-6">
-
-        @include('admin::form.error')
-
-        <textarea class="form-control {{$class}}" id="{{$id}}" name="{{$name}}" placeholder="{{ $placeholder }}" {!! $attributes !!} >{{ old($column, $value) }}</textarea>
-
-        @include('admin::form.help-block')
-
-    </div>
-</div>
-
-```
-Register this extension in `app/Admin/bootstrap.php`:
-
-```php
-use Encore\Admin\Form;
-use App\Admin\Extensions\Form\CKEditor;
-
-Form::extend('ckeditor', CKEditor::class);
-```
-After this you can use ckeditor in your form:
-
-```php
-$form->ckeditor('content');
-```
+1. Back up any custom changes to published assets. Run `php artisan vendor:publish --tag=laravel-admin-assets --force` in the application.
+2. In `app/Admin/bootstrap.php`, remove `editor` from any `Form::forget(...)` call. Remove any custom `Form::extend('editor', ...)` override if you want to use the built-in field.
+3. Rebuild the admin bundle if you use `admin:minify`. Refresh cached routes so the [editor upload endpoint](/en/model-form-fields.md#rich-text-editor) is available.
+4. Publishing leaves old files in place. Once no form uses CKEditor, remove its old assets from `public/vendor/laravel-admin/ckeditor`.

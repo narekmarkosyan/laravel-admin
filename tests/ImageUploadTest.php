@@ -1,7 +1,6 @@
 <?php
 
 use Encore\Admin\Auth\Database\Administrator;
-use Illuminate\Support\Facades\File;
 use Tests\Models\Image;
 use Tests\Models\MultipleImage;
 
@@ -49,8 +48,6 @@ class ImageUploadTest extends TestCase
 
     public function testUploadImage()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->uploadImages()
             ->seePageIs('admin/images');
 
@@ -64,15 +61,11 @@ class ImageUploadTest extends TestCase
             $this->assertFileExists(public_path('uploads/'.$images['image'.$index]));
         }
 
-        $this->assertFileExists(public_path('uploads/images/asdasdasdasdasd.jpeg'));
-
-        File::cleanDirectory(public_path('uploads/images'));
+        $this->assertSame('images/asdasdasdasdasd.jpg', $images['image5']);
     }
 
     public function testRemoveImage()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->uploadImages();
 
         $this->assertEquals($this->fileCountInImageDir(), 6);
@@ -80,8 +73,6 @@ class ImageUploadTest extends TestCase
 
     public function testUpdateImage()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->uploadImages();
 
         $old = Image::first();
@@ -114,14 +105,10 @@ class ImageUploadTest extends TestCase
         $this->assertNotEquals($old->image3, $new->image3);
         $this->assertNotEquals($old->image4, $new->image4);
         $this->assertNotEquals($old->image5, $new->image5);
-
-        File::cleanDirectory(public_path('uploads/images'));
     }
 
     public function testDeleteImages()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->uploadImages();
 
         $this->visit('admin/images')
@@ -142,8 +129,6 @@ class ImageUploadTest extends TestCase
 
     public function testBatchDelete()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->uploadImages();
         $this->uploadImages();
         $this->uploadImages();
@@ -169,8 +154,6 @@ class ImageUploadTest extends TestCase
 
     public function testUploadMultipleImage()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->visit('admin/multiple-images/create')
             ->seeElement('input[type=file][name="pictures[]"][multiple]');
 
@@ -178,7 +161,7 @@ class ImageUploadTest extends TestCase
 
         $file = new \Illuminate\Http\UploadedFile($path, 'test.jpg', 'image/jpeg', null, true);
 
-        $size = rand(10, 20);
+        $size = 10;
         $files = ['pictures' => array_pad([], $size, $file)];
 
         $this->call(
@@ -205,14 +188,12 @@ class ImageUploadTest extends TestCase
 
     public function testRemoveMultipleFiles()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         // upload files
         $path = __DIR__.'/assets/test.jpg';
 
         $file = new \Illuminate\Http\UploadedFile($path, 'test.jpg', 'image/jpeg', null, true);
 
-        $size = rand(10, 20);
+        $size = 10;
         $files = ['pictures' => array_pad([], $size, $file)];
 
         $this->call(

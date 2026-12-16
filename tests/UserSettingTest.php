@@ -1,7 +1,6 @@
 <?php
 
 use Encore\Admin\Auth\Database\Administrator;
-use Illuminate\Support\Facades\File;
 
 class UserSettingTest extends TestCase
 {
@@ -41,8 +40,6 @@ class UserSettingTest extends TestCase
 
     public function testUpdateAvatar()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $this->visit('admin/auth/setting')
             ->attach(__DIR__.'/assets/test.jpg', 'avatar')
             ->press('Submit')
@@ -50,13 +47,11 @@ class UserSettingTest extends TestCase
 
         $avatar = Administrator::first()->avatar;
 
-        $this->assertEquals('http://localhost:8000/uploads/images/test.jpg', $avatar);
+        $this->assertSame(url('uploads/images/test.jpg'), $avatar);
     }
 
     public function testUpdateAvatarDoesNotPersistDangerousExtension()
     {
-        File::cleanDirectory(public_path('uploads/images'));
-
         $file = new \Illuminate\Http\UploadedFile(
             __DIR__.'/assets/test.jpg',
             'shell.jpg.php',
@@ -92,7 +87,7 @@ class UserSettingTest extends TestCase
         $this->visit('admin/auth/setting')
             ->submitForm('Submit', $data)
             ->seePageIs('admin/auth/setting')
-            ->see('The Password confirmation does not match.');
+            ->see(trans('validation.confirmed', ['attribute' => trans('admin.password')]));
     }
 
     public function testUpdatePassword()

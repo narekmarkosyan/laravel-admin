@@ -489,11 +489,26 @@ More options please ref to https://github.com/IonDen/ion.rangeSlider#settings
 
 ## Rich text editor
 
-The editor field refers to the network resource, and if there is a problem with the network refer to [form Component Management](/en/model-form-field-management.md) to remove the component.
+The editor field loads the bundled [Jodit](https://github.com/xdan/jodit) editor and saves HTML. It needs no external service or license key.
 
 ```php
-$form->editor($column[, $label]);
+$form->editor('body', 'Content');
+
+// Offer common CSS classes as shortcuts in the CSS dialog.
+$form->editor('summary')->classes(['highlight', 'btn', 'btn-primary']);
 ```
+
+Click inside an element or select text and choose **CSS**. Choose an element to edit, or use **Selected text** to wrap text in a span. Enter space-separated class names or toggle the suggested classes. Clear the field to remove all classes from an element.
+
+Load the matching CSS on pages that display the saved HTML. Sanitize untrusted HTML on the server before displaying it.
+
+Use **Insert Image** for inline images and **Insert file** for download links. Uploads use the [admin upload disk and directories](/en/model-form-upload.md). The default disk makes files public.
+
+- Roles with restricted permissions need `POST /editor/upload` under the configured admin prefix.
+- Each request accepts up to 10 files, up to 10 MiB each, subject to server limits.
+- Accepted formats are JPEG, PNG, GIF, WebP, PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX and TXT.
+
+See [upgrading the editor](/en/model-form-field-management.md#upgrade-the-editor) for existing installations.
 
 ## Hidden field
 ```php

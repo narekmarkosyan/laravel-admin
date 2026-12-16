@@ -2,6 +2,7 @@
 
 use Encore\Admin\Auth\Database\Administrator;
 use Tests\Models\User as UserModel;
+use Tests\Models\UserFactory;
 
 class UserFormTest extends TestCase
 {
@@ -33,7 +34,7 @@ class UserFormTest extends TestCase
             ->seeInElement('span[class=help-block]', 'Please input your postcode')
             ->seeElement('span[class=help-block] i[class*=fa-image]')
             ->seeInElement('span[class=help-block]', '上传头像')
-            ->seeElement("select[name='tags[]'][multiple=multiple]")
+            ->seeElement("select[name='tags[]'][multiple]")
             ->seeInElement('a[html-field]', 'html...');
     }
 
@@ -45,7 +46,7 @@ class UserFormTest extends TestCase
             'mobile'                => '13421234123',
             'password'              => '123456',
             'password_confirmation' => '123456',
-            //"avatar"   => "test.jpg",
+            'avatar'                => __DIR__.'/assets/test.jpg',
             'profile' => [
                 'first_name' => 'John',
                 'last_name'  => 'Doe',
@@ -54,14 +55,12 @@ class UserFormTest extends TestCase
                 'latitude'   => '131.2123123456',
                 'longitude'  => '21.342123456',
                 'color'      => '#ffffff',
-                'start_at'   => date('Y-m-d H:i:s', time()),
-                'end_at'     => date('Y-m-d H:i:s', time()),
+                'start_at'   => '2026-01-01 08:00:00',
+                'end_at'     => '2026-01-02 17:00:00',
             ],
         ];
 
         $this->visit('admin/users/create')
-            ->attach(__DIR__.'/assets/test.jpg', 'avatar')
-
             ->submitForm('Submit', $data)
             ->seePageIs('admin/users')
             ->seeInElement('td', 1)
@@ -96,24 +95,14 @@ class UserFormTest extends TestCase
 
         $avatar = UserModel::first()->avatar;
 
-        $this->assertFileExists(public_path('uploads/'.$avatar));
-    }
-
-    protected function seedsTable($count = 100)
-    {
-        factory(\Tests\Models\User::class, $count)
-            ->create()
-            ->each(function ($u) {
-                $u->profile()->save(factory(\Tests\Models\Profile::class)->make());
-                $u->tags()->saveMany(factory(\Tests\Models\Tag::class, 5)->make());
-            });
+        $this->assertNotEmpty($avatar);
+        $this->assertFileEquals($data['avatar'], public_path('uploads/'.$avatar));
     }
 
     public function testEditForm()
     {
-        $this->seedsTable(10);
-
-        $id = rand(1, 10);
+        UserFactory::times(10)->create();
+        $id = 4;
 
         $user = UserModel::with('profile')->find($id);
 
@@ -131,7 +120,7 @@ class UserFormTest extends TestCase
             ->seeElement("input[type=text][name='profile[color]'][value='{$user->profile->color}']")
             ->seeElement("input[type=text][name='profile[start_at]'][value='{$user->profile->start_at}']")
             ->seeElement("input[type=text][name='profile[end_at]'][value='{$user->profile->end_at}']")
-            ->seeElement("select[name='tags[]'][multiple=multiple]");
+            ->seeElement("select[name='tags[]'][multiple]");
 
         $this->assertCount(50, $this->crawler()->filter("select[name='tags[]'] option"));
         $this->assertCount(5, $this->crawler()->filter("select[name='tags[]'] option[selected]"));
@@ -139,9 +128,8 @@ class UserFormTest extends TestCase
 
     public function testUpdateForm()
     {
-        $this->seedsTable(10);
-
-        $id = rand(1, 10);
+        UserFactory::times(10)->create();
+        $id = 4;
 
         $this->visit("admin/users/$id/edit")
             ->type('hello world', 'username')
@@ -158,27 +146,26 @@ class UserFormTest extends TestCase
 
     public function testUpdateFormWithRule()
     {
-        $this->seedsTable(10);
-
-        $id = rand(1, 10);
+        UserFactory::times(10)->create();
+        $id = 4;
 
         $this->visit("admin/users/$id/edit")
             ->type('', 'email')
             ->press('Submit')
             ->seePageIs("admin/users/$id/edit")
-            ->see('The email field is required');
+            ->see(trans('validation.required', ['attribute' => 'Email']));
 
         $this->type('xxaxx', 'email')
             ->press('Submit')
             ->seePageIs("admin/users/$id/edit")
-            ->see('The email must be a valid email address.');
+            ->see(trans('validation.email', ['attribute' => 'Email']));
 
         $this->visit("admin/users/$id/edit")
             ->type('123', 'password')
             ->type('1234', 'password_confirmation')
             ->press('Submit')
             ->seePageIs("admin/users/$id/edit")
-            ->see('The Password confirmation does not match.');
+            ->see(trans('validation.confirmed', ['attribute' => 'Password']));
 
         $this->type('xx@xx.xx', 'email')
             ->type('123', 'password')
@@ -190,7 +177,7 @@ class UserFormTest extends TestCase
 
     public function testFormHeader()
     {
-        $this->seedsTable(1);
+        UserFactory::new()->create();
 
         $this->visit('admin/users/1/edit')
             ->seeInElement('a[class*=btn-danger]', 'Delete')
@@ -200,7 +187,7 @@ class UserFormTest extends TestCase
 
     public function testFormFooter()
     {
-        $this->seedsTable(1);
+        UserFactory::new()->create();
 
         $this->visit('admin/users/1/edit')
             ->seeElement('input[type=checkbox][value=1]')

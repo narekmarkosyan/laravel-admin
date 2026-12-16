@@ -42,7 +42,7 @@
         ]
     },
     "scripts": {
-        "test": "./vendor/bin/phpunit tests/Unit"
+        "test": "./vendor/bin/phpunit"
     },
     "suggest": {
         "intervention/image": "Required for image upload manipulation (^2.7).",

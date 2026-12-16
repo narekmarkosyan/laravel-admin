@@ -501,10 +501,11 @@ $form->slider($column[, $label])->options(['max' => 100, 'min' => 1, 'step' => 1
 
 ## 富文本编辑框
 
-编辑器组件引用了网络资源，默认关闭,如果要开启这个组件参考[form组件管理](/zh/model-form-field-management.md).
+[`Jodit` · CSS · Uploads](/en/model-form-fields.md#rich-text-editor) · [form组件管理](/zh/model-form-field-management.md)
 
 ```php
-$form->editor($column[, $label]);
+$form->editor('body', 'Content');
+$form->editor('summary')->classes(['highlight', 'btn', 'btn-primary']);
 ```
 
 ## 隐藏域

@@ -3,6 +3,7 @@
 use Encore\Admin\Auth\Database\Administrator;
 use Tests\Models\Profile as ProfileModel;
 use Tests\Models\User as UserModel;
+use Tests\Models\UserFactory;
 
 class UserGridTest extends TestCase
 {
@@ -49,21 +50,9 @@ class UserGridTest extends TestCase
             ->seeInElement("a[href=\"{$urlNew}\"]", 'New');
     }
 
-    protected function seedsTable($count = 100)
-    {
-        factory(\Tests\Models\User::class, $count)
-            ->create()
-            ->each(function ($u) {
-                $u->profile()->save(factory(\Tests\Models\Profile::class)->make());
-                $u->tags()->saveMany(factory(\Tests\Models\Tag::class, 5)->make());
-                $u->data = ['json' => ['field' => random_int(0, 50)]];
-                $u->save();
-            });
-    }
-
     public function testGridWithData()
     {
-        $this->seedsTable();
+        UserFactory::times(100)->create();
 
         $this->visit('admin/users')
             ->see('Users');
@@ -74,27 +63,27 @@ class UserGridTest extends TestCase
 
     public function testGridPagination()
     {
-        $this->seedsTable(65);
+        UserFactory::times(65)->create();
 
         $this->visit('admin/users')
             ->see('Users');
 
         $this->visit('admin/users?page=2');
-        $this->assertCount(20, $this->crawler()->filter('td a i[class*=fa-edit]'));
+        $this->assertCount(20, $this->crawler()->filter('td a[href$="/edit"]'));
 
         $this->visit('admin/users?page=3');
-        $this->assertCount(20, $this->crawler()->filter('td a i[class*=fa-edit]'));
+        $this->assertCount(20, $this->crawler()->filter('td a[href$="/edit"]'));
 
         $this->visit('admin/users?page=4');
-        $this->assertCount(5, $this->crawler()->filter('td a i[class*=fa-edit]'));
+        $this->assertCount(5, $this->crawler()->filter('td a[href$="/edit"]'));
 
         $this->click(1)->seePageIs('admin/users?page=1');
-        $this->assertCount(20, $this->crawler()->filter('td a i[class*=fa-edit]'));
+        $this->assertCount(20, $this->crawler()->filter('td a[href$="/edit"]'));
     }
 
     public function testOrderByJson()
     {
-        $this->seedsTable(10);
+        UserFactory::times(10)->create();
         $this->assertCount(10, UserModel::all());
 
         $this->visit('admin/users?_sort[column]=data.json.field&_sort[type]=desc&_sort[cast]=unsigned');
@@ -111,7 +100,7 @@ class UserGridTest extends TestCase
 
     public function testEqualFilter()
     {
-        $this->seedsTable(50);
+        UserFactory::times(50)->create();
 
         $this->visit('admin/users')
             ->see('Users');
@@ -119,7 +108,7 @@ class UserGridTest extends TestCase
         $this->assertCount(50, UserModel::all());
         $this->assertCount(50, ProfileModel::all());
 
-        $id = rand(1, 50);
+        $id = 37;
 
         $user = UserModel::find($id);
 
@@ -129,17 +118,17 @@ class UserGridTest extends TestCase
             ->seeInElement('td', $user->mobile)
             ->seeElement("img[src='{$user->avatar}']")
             ->seeInElement('td', "{$user->profile->first_name} {$user->profile->last_name}")
-            ->seeInElement('td', $user->postcode)
-            ->seeInElement('td', $user->address)
+            ->seeInElement('td', $user->profile->postcode)
+            ->seeInElement('td', $user->profile->address)
             ->seeInElement('td', "{$user->profile->latitude} {$user->profile->longitude}")
-            ->seeInElement('td', $user->color)
-            ->seeInElement('td', $user->start_at)
-            ->seeInElement('td', $user->end_at);
+            ->seeInElement('td', $user->profile->color)
+            ->seeInElement('td', $user->profile->start_at)
+            ->seeInElement('td', $user->profile->end_at);
     }
 
     public function testLikeFilter()
     {
-        $this->seedsTable(50);
+        UserFactory::times(50)->create();
 
         $this->visit('admin/users')
             ->see('Users');
@@ -160,9 +149,9 @@ class UserGridTest extends TestCase
 
     public function testFilterRelation()
     {
-        $this->seedsTable(50);
+        UserFactory::times(50)->create();
 
-        $user = UserModel::with('profile')->find(rand(1, 50));
+        $user = UserModel::with('profile')->find(37);
 
         $this->visit('admin/users?email='.$user->email)
             ->seeInElement('td', $user->username)
@@ -170,17 +159,17 @@ class UserGridTest extends TestCase
             ->seeInElement('td', $user->mobile)
             ->seeElement("img[src='{$user->avatar}']")
             ->seeInElement('td', "{$user->profile->first_name} {$user->profile->last_name}")
-            ->seeInElement('td', $user->postcode)
-            ->seeInElement('td', $user->address)
+            ->seeInElement('td', $user->profile->postcode)
+            ->seeInElement('td', $user->profile->address)
             ->seeInElement('td', "{$user->profile->latitude} {$user->profile->longitude}")
-            ->seeInElement('td', $user->color)
-            ->seeInElement('td', $user->start_at)
-            ->seeInElement('td', $user->end_at);
+            ->seeInElement('td', $user->profile->color)
+            ->seeInElement('td', $user->profile->start_at)
+            ->seeInElement('td', $user->profile->end_at);
     }
 
     public function testDisplayCallback()
     {
-        $this->seedsTable(1);
+        UserFactory::new()->create();
 
         $user = UserModel::with('profile')->find(1);
 
@@ -193,12 +182,7 @@ class UserGridTest extends TestCase
 
     public function testHasManyRelation()
     {
-        factory(\Tests\Models\User::class, 10)
-            ->create()
-            ->each(function ($u) {
-                $u->profile()->save(factory(\Tests\Models\Profile::class)->make());
-                $u->tags()->saveMany(factory(\Tests\Models\Tag::class, 5)->make());
-            });
+        UserFactory::times(10)->create();
 
         $this->visit('admin/users')
             ->seeElement('td code');
@@ -208,27 +192,29 @@ class UserGridTest extends TestCase
 
     public function testGridActions()
     {
-        $this->seedsTable(15);
+        UserFactory::times(15)->create();
 
         $this->visit('admin/users');
 
-        $this->assertCount(15, $this->crawler()->filter('td a i[class*=fa-edit]'));
-        $this->assertCount(15, $this->crawler()->filter('td a i[class*=fa-trash]'));
+        $this->assertCount(15, $this->crawler()->filter('td a[href$="/edit"]'));
+        $this->assertCount(15, $this->crawler()->filter('td a[data-_key]'));
+        $this->seeInElement('td a[href$="/edit"]', 'Edit')
+            ->seeInElement('td a[data-_key]', 'Delete');
     }
 
     public function testGridRows()
     {
-        $this->seedsTable(10);
+        UserFactory::times(10)->create();
 
         $this->visit('admin/users')
-            ->seeInElement('td a[class*=btn]', 'detail');
+            ->seeInElement('td a[href="/"]', 'detail');
 
-        $this->assertCount(5, $this->crawler()->filter('td a[class*=btn]'));
+        $this->assertCount(5, $this->crawler()->filter('td a[href="/"]'));
     }
 
     public function testGridPerPage()
     {
-        $this->seedsTable(98);
+        UserFactory::times(98)->create();
 
         $this->visit('admin/users')
             ->seeElement('select[class*=per-page][name=per-page]')
@@ -238,9 +224,9 @@ class UserGridTest extends TestCase
             ->seeInElement('select option', 50)
             ->seeInElement('select option', 100);
 
-        $this->assertEquals('http://localhost:8000/admin/users?per_page=20', $this->crawler()->filter('select option[selected]')->attr('value'));
+        $this->assertEquals(url('/admin/users?per_page=20'), $this->crawler()->filter('select option[selected]')->attr('value'));
 
-        $perPage = rand(1, 98);
+        $perPage = 37;
 
         $this->visit('admin/users?per_page='.$perPage)
             ->seeInElement('select option[selected]', $perPage)

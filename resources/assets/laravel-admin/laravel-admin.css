@@ -807,3 +807,38 @@ body.login-page {
         transition: none;
     }
 }
+
+la-editor {
+    display: block;
+}
+
+la-editor .editor-classes {
+    width: 360px;
+    max-width: calc(100% - 32px);
+    padding: 20px;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    color: var(--admin-text);
+    box-shadow: var(--admin-shadow);
+}
+
+la-editor .editor-classes::backdrop {
+    background: rgba(15, 23, 42, 0.4);
+}
+
+la-editor .editor-classes label {
+    display: block;
+    margin-bottom: 16px;
+}
+
+la-editor .editor-classes .form-control {
+    margin-top: 5px;
+    font-weight: normal;
+}
+
+la-editor .editor-suggestions:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}

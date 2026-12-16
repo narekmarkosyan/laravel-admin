@@ -7,24 +7,29 @@ use Encore\Admin\Form\Field;
 class Editor extends Field
 {
     protected static $js = [
-        'vendor/laravel-admin/ckeditor/ckeditor.js',
+        'vendor/laravel-admin/editor.js',
     ];
+
+    private array $classes = [];
+
+    /**
+     * Suggest CSS classes for elements inside the editor.
+     *
+     * @param string[] $classes
+     */
+    public function classes(array $classes): self
+    {
+        $this->classes = array_values($classes);
+
+        return $this;
+    }
 
     public function render()
     {
-        $id = json_encode($this->id);
-
-        $this->script = <<<SCRIPT
-var editor = document.getElementById({$id});
-
-if (editor && editor.tagName.toLowerCase() === 'textarea') {
-    if (CKEDITOR.instances[editor.id]) {
-        CKEDITOR.instances[editor.id].destroy(true);
-    }
-
-    CKEDITOR.replace(editor);
-}
-SCRIPT;
+        // Jodit uses the textarea ID to track each row of a nested form.
+        $this->id = $this->formatId($this->getErrorKey());
+        $this->attribute('data-editor-upload', admin_url('editor/upload', [], request()->isSecure()));
+        $this->attribute('data-editor-classes', json_encode($this->classes, JSON_THROW_ON_ERROR));
 
         return parent::render();
     }

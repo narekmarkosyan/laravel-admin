@@ -19,6 +19,13 @@ Working on your first Pull Request? You can learn how from this *free* series, [
 
 Any code change should be submitted as a pull request. The description should explain what the code does and give steps to execute it. The pull request should also contain tests.
 
+## Running tests
+
+Enable the PHP extensions DOM, Fileinfo, GD, Mbstring, and PDO SQLite.
+Run `composer install` and then `composer test` to run the full PHPUnit suite.
+The admin tests use Orchestra Testbench with an in-memory SQLite database and a
+temporary directory for each test. You do not need a separate Laravel app or MySQL server.
+
 ## Code review process
 
 The bigger the pull request, the longer it will take to review and merge. Try to break down large pull requests in smaller chunks that are easier to review and merge.
